@@ -1,0 +1,52 @@
+version: '3.9'
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - db-setup
+    networks:
+      - app-network
+  db:
+    image: mongo
+    command:
+      - /bin/bash
+      - -c
+      - |
+        chmod 400 /etc/mongo-keyfile/key.file
+        chown 999:999 /etc/mongo-keyfile/key.file
+        mongod --replSet rs0 --keyFile /etc/mongo-keyfile/key.file
+    ports:
+      - "${DB_PORT:-27017}:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./key.file:/etc/mongo-keyfile/key.file
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=example
+    networks:
+      - app-network
+  db-setup:
+    image: mongo
+    command: 
+      - /bin/bash
+      - -c
+      - |
+        sleep 10
+        mongosh --host db --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'db:27017'}]})"
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+networks:
+  app-network:
+volumes:
+  mongodb_data:

@@ -1,0 +1,29 @@
+datasource db {
+  provider = "mongodb"
+  url = env("DB_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "darwin-arm64"]
+}
+
+model Payment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  payment_id String @unique
+  external_id String
+  timestamp String
+  rawData Json
+  link String
+  state String
+  paymentAttempts PaymentAttempts[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model PaymentAttempts {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  payment   Payment   @relation(fields: [paymentId], references: [id])
+  paymentId String @db.ObjectId
+  rawData Json
+}
